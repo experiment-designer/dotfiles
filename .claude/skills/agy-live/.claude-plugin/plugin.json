@@ -1,0 +1,6 @@
+{
+  "name": "agy-live",
+  "version": "0.1.0",
+  "description": "Band above the prompt with the live steps of running gemini-task (agy) delegates",
+  "types": "./types/index.d.ts"
+}

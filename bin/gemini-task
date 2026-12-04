@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Run a task on an agy agent (Google Antigravity CLI), on whatever account agy is logged in to.
+# usage: gemini-task [-m model] [-c conversation_id] [-d workdir] 'prompt'   (or prompt on stdin)
+# Live, one line per step (what the agent says, each tool call): on stderr, and in
+# $XDG_RUNTIME_DIR/agy-task/<pid>.log, which the agy-live Claude Code mod shows above the prompt.
+# stdout, at the end: the response text, then a footer: model | seconds | tokens | conversation_id.
+set -euo pipefail
+model='Gemini 4 Neon (XHigh)'
+conv=""
+workdir="$PWD"
+while getopts 'm:c:d:' opt; do
+  case $opt in
+    m) model=$OPTARG ;;
+    c) conv=$OPTARG ;;
+    d) workdir=$OPTARG ;;
+    *) exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+prompt="${1:-$(cat)}"
+extra=()
+[ -n "$conv" ] && extra+=(--conversation "$conv")
+cd "$workdir"
+live="${XDG_RUNTIME_DIR:-/tmp}/agy-task"
+mkdir -pm 700 "$live"
+# ponytail: a run killed with -9 leaves its log until the next launch sweeps it here.
+for stale in "$live"/*.log; do
+  kill -0 "$(basename "$stale" .log)" 2>/dev/null || rm -f "$stale"
+done
+log="$live/$$.log"
+trap 'rm -f "$log"' EXIT
+# First line: start epoch, model, prompt; then one line per step.
+printf '%s\t%s\t%s\n' "$(date +%s)" "$model" "$(printf %s "$prompt" | tr '\n\t' '  ' | cut -c1-200)" >"$log"
+# agy resolves files against its own workspace, not cwd: absolute paths are mandatory.
+# Headless agy auto-loads no context files, so project instructions are injected here.
+instructions=""
+for context_file in AGENTS.md CLAUDE.md CODEX.md; do
+  if [ -f "$context_file" ]; then
+    instructions=$(printf '\n\n<project-instructions file="%s/%s">\n%s\n</project-instructions>' \
+      "$PWD" "$context_file" "$(head -c 20000 "$context_file")")
+    break
+  fi
+done
+# agy treats zero as immediate expiry; use the maximum whole-hour duration (~292 years).
+printf 'You have file-system access. Use absolute paths for every file you touch. Working directory: %s%s\n\n%s' "$PWD" "$instructions" "$prompt" |
+  "$HOME/.local/bin/agy" --output-format stream-json --dangerously-skip-permissions \
+    --model "$model" --print-timeout 2562047h "${extra[@]}" |
+  python3 -c '
+import json, re, sys, time
+began = time.monotonic()
+log = open(sys.argv[2], "a")
+def note(text):
+    text = re.sub(r"\]\(file://[^)]*\)", "]", " ".join(text.split()))
+    if text:
+        m, s = divmod(int(time.monotonic() - began), 60)
+        for out in sys.stderr, log:
+            print("[%d:%02d] %s" % (m, s, text[:240]), file=out, flush=True)
+result, tail, said, shown = None, [], "", set()
+for line in sys.stdin:
+    tail = (tail + [line])[-5:]
+    try:
+        event = json.loads(line)
+    except ValueError:
+        continue
+    if event.get("event") == "result":
+        result = event["result"]
+    step = event.get("step_update") or {}
+    if step.get("step_type") == "agent_response":
+        said += step.get("text_delta", "")
+        if step.get("state") == "DONE":
+            note(said)
+            said = ""
+    elif step.get("step_type") == "tool" and step.get("step_index") not in shown:
+        shown.add(step.get("step_index"))
+        params = step.get("tool_info", {}).get("parameters", {})
+        note("> %s %s" % (step.get("tool_name"), " ".join(str(v) for v in params.values())))
+if not result or result.get("status") != "SUCCESS":
+    print("".join(tail)); sys.exit(1)
+print(result.get("response", "").rstrip())
+print("\n---\ngemini: %s | %ss | %s tokens | conversation_id: %s"
+      % (sys.argv[1], round(result.get("duration_seconds", 0), 1),
+         result.get("usage", {}).get("total_tokens", "?"), result.get("conversation_id")))
+' "$model" "$log"

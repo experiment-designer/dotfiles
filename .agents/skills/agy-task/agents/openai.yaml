@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agy Task"
+  short_description: "Run Claude or opt-in Gemini subagents through agy"
+  default_prompt: "Use $agy-task to run this delegated work through agy with the selected model."

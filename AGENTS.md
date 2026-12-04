@@ -22,6 +22,7 @@ before deciding where a change goes.
 | an app in `CONFIG_DIRS` (awesome, nvim, alacritty, wezterm, powerline) | `~/dotfiles/.config/<app>/…` | app reload (awesome: `Mod4+Ctrl+r`) |
 | Firefox Developer Edition         | `~/dotfiles/.config/firefox/…`           | Firefox restart |
 | user scripts                      | `~/dotfiles/BMT.sh`, `bin/…`             | immediately |
+| agent skills, Claude Code mods and keys (the agy recipe: `agy-task` skill, `bin/gemini-task`, `agy-live` mod) | `~/dotfiles/.agents/skills/…`, `.claude/skills/…`, `.claude/keybindings.json` | skills and keys immediately; a mod on save |
 | X11 / udev system config          | repo file, then rerun `./dotfiles-install.sh` (copies to `/etc`, needs sudo) | after install + device replug/X restart |
 | PAM service config                | `~/dotfiles/pam.d/…`, then rerun `./dotfiles-install.sh` (copies to `/etc`, needs sudo) | after install |
 | Nano passwordless sudo for `guy` | `~/dotfiles/sudoers.d/90-dotfiles-guy`, validated with `visudo` and installed as a root-owned 0440 copy | after install |

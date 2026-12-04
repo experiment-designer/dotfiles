@@ -4,6 +4,11 @@
 # two directions cannot drift apart.
 
 HOME_DOTFILES=(
+    ".agents/skills/agy-task"
+    ".claude/keybindings.json"
+    ".claude/skills/agy-live"
+    ".claude/skills/agy-task"
+    ".codex/skills/agy-task"
     ".config/autostart/remmina-applet.desktop"
     ".config/chromium-flags.conf"
     ".config/gamma-launcher/config.ini"
@@ -60,6 +65,7 @@ USER_SCRIPTS=(
     "bin/brightness-step"
     "bin/btop"
     "bin/build-newtab-xpi"
+    "bin/gemini-task"
     "bin/htop"
     "bin/steam"
 )
