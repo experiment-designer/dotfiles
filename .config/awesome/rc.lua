@@ -67,17 +67,6 @@ local palette = {
     red        = "#ff4d6d",
 }
 
-for _, k in ipairs({
-    "layout_tile", "layout_tileleft", "layout_tilebottom", "layout_tiletop",
-    "layout_fairv", "layout_fairh", "layout_spiral", "layout_dwindle",
-    "layout_max", "layout_fullscreen", "layout_magnifier", "layout_floating",
-    "layout_cornernw", "layout_cornerne", "layout_cornersw", "layout_cornerse",
-}) do
-    if beautiful[k] then
-        beautiful[k] = gears.color.recolor_image(beautiful[k], palette.blue)
-    end
-end
-
 beautiful.font = "InputMono Nerd Font 9"
 beautiful.bg_normal = palette.bar
 beautiful.bg_focus = palette.surface_2
@@ -217,26 +206,62 @@ menubar.utils.terminal = terminal -- Set the terminal for applications that requ
 -- }}}
 
 -- {{{ Wibar
--- ponytail: flat bar. `background` is kept in the signature for the callers but unused.
-local function make_module(widget, background, left, right)
+-- Shared pieces --------------------------------------------------------------
+local function colored(color, text)
+    return string.format("<span foreground='%s'>%s</span>", color, text)
+end
+
+local function trim(value)
+    return value and value:match("^%s*(.-)%s*$") or nil
+end
+
+local function read_first_line(path)
+    local file = io.open(path, "r")
+    if not file then
+        return nil
+    end
+
+    local line = file:read("*l")
+    file:close()
+    return line
+end
+
+local function read_all(path)
+    local file = io.open(path, "r")
+    if not file then
+        return nil
+    end
+
+    local contents = file:read("*a")
+    file:close()
+    return contents
+end
+
+-- A bar entry: the widget with side margins.
+local function make_module(widget, margin)
     return wibox.widget {
         widget,
-        left = left or 8,
-        right = right or 8,
+        left = margin or 8,
+        right = margin or 8,
         widget = wibox.container.margin,
     }
 end
 
-local function make_labeled_widget(icon, widget)
-    return wibox.widget {
-        {
-            markup = string.format("<span foreground='%s'>%s</span>", palette.blue, gears.string.xml_escape(icon)),
-            font = "InputMono Nerd Font 9",
-            widget = wibox.widget.textbox,
-        },
-        widget,
+-- Icon + value + tooltip. Weather, battery, CPU, memory and network are each one.
+local function make_capsule(value_text, tooltip_text)
+    local icon = wibox.widget.textbox()
+    local value = wibox.widget.textbox(value_text)
+    local container = make_module(wibox.widget {
+        icon,
+        value,
         spacing = 6,
         layout = wibox.layout.fixed.horizontal,
+    }, 9)
+    return {
+        icon = icon,
+        value = value,
+        container = container,
+        tooltip = awful.tooltip { objects = { container }, text = tooltip_text, delay_show = 0.25 },
     }
 end
 
@@ -268,10 +293,6 @@ local wmo_conditions = {
     [85] = { "🌨️", "Snow showers" }, [86] = { "🌨️", "Snow showers" },
     [95] = { "⛈️", "Thunderstorm" }, [96] = { "⛈️", "Thunderstorm, hail" }, [99] = { "⛈️", "Thunderstorm, hail" },
 }
-
-local function trim(value)
-    return value and value:match("^%s*(.-)%s*$") or nil
-end
 
 local function read_weather_cache()
     local f = io.open(weather_cache_file, "r")
@@ -323,18 +344,21 @@ if cached_startup and is_weather_cache_fresh() then
     weather_loc = cached_startup
 end
 
+local function show_weather(color, icon, temperature)
+    for _, view in ipairs(weather_views) do
+        view.icon:set_markup(colored(color, icon))
+        view.value:set_text(temperature)
+        view.tooltip:set_text(weather_details)
+    end
+end
+
 local function show_weather_unavailable(error_message)
     weather_details = "Weather unavailable"
     if error_message and error_message ~= "" then
         weather_details = weather_details .. "\n" .. error_message
     end
     weather_details = weather_details .. "\nClick to retry"
-
-    for _, view in ipairs(weather_views) do
-        view.icon:set_markup(string.format("<span foreground='%s'>☁️</span>", palette.cyan))
-        view.temperature:set_text("--°")
-        view.tooltip:set_text(weather_details)
-    end
+    show_weather(palette.cyan, "☁️", "--°")
 end
 
 local function fetch_open_meteo(loc)
@@ -375,11 +399,7 @@ local function fetch_open_meteo(loc)
         )
 
         local weather_color = (code and code <= 2) and palette.amber or palette.cyan
-        for _, view in ipairs(weather_views) do
-            view.icon:set_markup(string.format("<span foreground='%s'>%s</span>", weather_color, icon or "☁️"))
-            view.temperature:set_text(temperature)
-            view.tooltip:set_text(weather_details)
-        end
+        show_weather(weather_color, icon or "☁️", temperature)
     end)
 end
 
@@ -426,41 +446,12 @@ local function update_weather()
 end
 
 local function make_weather_widget()
-    local icon = wibox.widget {
-        markup = string.format("<span foreground='%s'>☁️</span>", palette.cyan),
-        font = "InputMono Nerd Font 9",
-        widget = wibox.widget.textbox,
-    }
-    local temperature = wibox.widget {
-        text = "--°",
-        font = "InputMono Nerd Font 9",
-        widget = wibox.widget.textbox,
-    }
-    local contents = wibox.widget {
-        icon,
-        temperature,
-        spacing = 5,
-        layout = wibox.layout.fixed.horizontal,
-    }
-    local container = make_module(contents, palette.surface, 9, 9)
-    local tooltip = awful.tooltip {
-        objects = { container },
-        text = weather_details,
-        delay_show = 0.25,
-        bg = palette.surface,
-        fg = palette.foreground,
-        shape = gears.shape.rectangle,
-    }
-
-    container:buttons(gears.table.join(
+    local view = make_capsule("--°", weather_details)
+    view.icon:set_markup(colored(palette.cyan, "☁️"))
+    view.container:buttons(gears.table.join(
         awful.button({}, 1, update_weather)
     ))
-
-    table.insert(weather_views, {
-        icon = icon,
-        temperature = temperature,
-        tooltip = tooltip,
-    })
+    table.insert(weather_views, view)
 
     if not weather_timer then
         weather_timer = gears.timer {
@@ -471,7 +462,7 @@ local function make_weather_widget()
         }
     end
 
-    return container
+    return view.container
 end
 
 -- Battery capsule -----------------------------------------------------------
@@ -572,25 +563,16 @@ local function update_battery()
         end
 
         battery_details = string.format("%s%s", status, suffix)
-        local color = battery_color(capacity, status)
-        local icon = battery_icon(capacity, status)
+        local icon = colored(battery_color(capacity, status), battery_icon(capacity, status))
+        local percent = string.format("%d%%", capacity)
+        if capacity <= 15 then
+            percent = colored(palette.red, percent)
+        end
 
         for _, view in ipairs(battery_views) do
             view.container:set_visible(true)
-            view.icon:set_markup(string.format(
-                "<span foreground='%s'>%s</span>",
-                color,
-                icon
-            ))
-            local percent_text = string.format("%d%%", capacity)
-            if capacity <= 15 then
-                percent_text = string.format(
-                    "<span foreground='%s'>%s</span>",
-                    palette.red,
-                    percent_text
-                )
-            end
-            view.percent:set_markup(percent_text)
+            view.icon:set_markup(icon)
+            view.value:set_markup(percent)
             view.tooltip:set_text(
                 string.format("Battery %d%%\n%s", capacity, battery_details)
             )
@@ -625,35 +607,9 @@ local function update_battery()
 end
 
 local function make_battery_widget()
-    local icon = wibox.widget {
-        font = "InputMono Nerd Font 9",
-        widget = wibox.widget.textbox,
-    }
-    local percent = wibox.widget {
-        text = "--%",
-        font = "InputMono Nerd Font 9",
-        widget = wibox.widget.textbox,
-    }
-
-    local contents = wibox.widget {
-        icon,
-        percent,
-        spacing = 6,
-        layout = wibox.layout.fixed.horizontal,
-    }
-    local container = make_module(contents, palette.surface, 10, 10)
-    container:set_visible(false)
-
-    local tooltip = awful.tooltip {
-        objects = { container },
-        text = battery_details,
-        delay_show = 0.25,
-        bg = palette.surface,
-        fg = palette.foreground,
-        shape = gears.shape.rectangle,
-    }
-
-    container:buttons(gears.table.join(
+    local view = make_capsule("--%", battery_details)
+    view.container:set_visible(false)
+    view.container:buttons(gears.table.join(
         awful.button({}, 1, function()
             naughty.notify {
                 title = "Battery",
@@ -663,12 +619,7 @@ local function make_battery_widget()
         end)
     ))
 
-    table.insert(battery_views, {
-        icon = icon,
-        percent = percent,
-        container = container,
-        tooltip = tooltip,
-    })
+    table.insert(battery_views, view)
 
     if not battery_timer then
         battery_timer = gears.timer {
@@ -679,43 +630,19 @@ local function make_battery_widget()
         }
     end
 
-    return container
+    return view.container
 end
 
--- CPU + memory capsules -----------------------------------------------------
--- /proc is cheap to read directly; a single timer updates every screen.
-local system_views = {}
+-- System capsules: CPU, memory, network, platform profile -------------------
+-- /proc and /sys are cheap to read directly; one timer updates every screen.
+local nethealth = require("nethealth")
+local system_interval = 2  -- seconds
+local system_views = {}  -- per screen: the cpu, mem and net capsules, and the profile textbox
 local system_timer
 local previous_cpu_total
 local previous_cpu_idle
 
-local function read_first_line(path)
-    local file = io.open(path, "r")
-    if not file then
-        return nil
-    end
-
-    local line = file:read("*l")
-    file:close()
-    return line
-end
-
-local function read_all(path)
-    local file = io.open(path, "r")
-    if not file then
-        return nil
-    end
-
-    local contents = file:read("*a")
-    file:close()
-    return contents
-end
-
-local function resource_color(usage, normal, warning_at, critical_at)
-    return normal
-end
-
-local function update_system_stats()
+local function update_cpu_memory()
     local cpu_line = read_first_line("/proc/stat")
     local meminfo = read_all("/proc/meminfo")
     if not cpu_line or not meminfo then
@@ -771,119 +698,162 @@ local function update_system_stats()
         mem_total / 1048576
     )
 
-    local cpu_icon_color = cpu_usage > 90 and palette.red or palette.cyan
-    local mem_icon_color = mem_usage > 90 and palette.red or palette.violet
+    local cpu_icon = colored(cpu_usage > 90 and palette.red or palette.cyan, "󱌧")
+    local mem_icon = colored(mem_usage > 90 and palette.red or palette.violet, "󰟆")
 
     for _, view in ipairs(system_views) do
-        view.cpu_icon:set_markup(string.format(
-            "<span foreground='%s'>󱌧</span>",
-            cpu_icon_color
-        ))
-        view.cpu_value:set_markup(string.format("%d%%", cpu_usage))
-        view.cpu_tooltip:set_text(cpu_details)
+        view.cpu.icon:set_markup(cpu_icon)
+        view.cpu.value:set_text(string.format("%d%%", cpu_usage))
+        view.cpu.tooltip:set_text(cpu_details)
 
-        view.mem_icon:set_markup(string.format(
-            "<span foreground='%s'>󰟆</span>",
-            mem_icon_color
-        ))
-        view.mem_value:set_markup(string.format("%d%%", mem_usage))
-        view.mem_tooltip:set_text(mem_details)
+        view.mem.icon:set_markup(mem_icon)
+        view.mem.value:set_text(string.format("%d%%", mem_usage))
+        view.mem.tooltip:set_text(mem_details)
     end
 end
 
-local function make_resource_capsule()
-    local icon = wibox.widget {
-        font = "InputMono Nerd Font 9",
-        widget = wibox.widget.textbox,
-    }
-    local value = wibox.widget {
-        text = "--%",
-        font = "InputMono Nerd Font 9",
-        widget = wibox.widget.textbox,
-    }
-    local contents = wibox.widget {
-        icon,
-        value,
-        spacing = 6,
-        layout = wibox.layout.fixed.horizontal,
-    }
+-- Network: traffic on the default-route interface, plus a ping round to the
+-- internet and to the router every 10 s. Loss and delay to the internet colour
+-- the capsule; the router line in the tooltip tells Wi-Fi trouble from upstream
+-- trouble. Thresholds are in nethealth.lua.
+local net_ping_host = "1.1.1.1"
+local net = { down = 0, up = 0 }  -- also iface, gateway, rx, tx, and the ping results: internet, router
+local net_states = {  -- nethealth.health() → colour, tooltip label
+    ok = { palette.sage, "OK" },
+    slow = { palette.amber, "slow" },
+    bad = { palette.red, "congested" },
+    down = { palette.red, "offline" },
+}
 
-    return {
-        icon = icon,
-        value = value,
-        container = make_module(contents, palette.surface, 9, 9),
-    }
+local function ping_summary(ping)
+    if not ping then
+        return "–"
+    elseif not ping.rtt then
+        return "no reply"
+    end
+    return string.format("%.0f ms ±%.0f, %.0f%% loss", ping.rtt, ping.jitter, ping.loss)
 end
 
-local function make_system_widgets()
-    local cpu = make_resource_capsule()
-    local memory = make_resource_capsule()
-    local cpu_tooltip = awful.tooltip {
-        objects = { cpu.container },
-        text = "CPU data is loading…",
-        delay_show = 0.25,
-        bg = palette.surface,
-        fg = palette.foreground,
-        shape = gears.shape.rectangle,
-    }
-    local mem_tooltip = awful.tooltip {
-        objects = { memory.container },
-        text = "Memory data is loading…",
-        delay_show = 0.25,
-        bg = palette.surface,
-        fg = palette.foreground,
-        shape = gears.shape.rectangle,
-    }
-    local open_monitor = function()
-        awful.spawn(terminal .. " -e htop")
+local function show_net()
+    local ping = net.internet
+    local health = ping and nethealth.health(ping)
+    local color, label = table.unpack(net_states[health] or { palette.blue, "measuring…" })
+
+    -- Bar: "↓1.2M ↑ 30K 8ms", plus the loss when there is any: "8ms 40%".
+    local link = "…"
+    if health == "down" then
+        link = "down"
+    elseif health then
+        link = string.format("%.0fms", ping.rtt)
+        if ping.loss > 0 then
+            link = link .. string.format(" %.0f%%", ping.loss)
+        end
     end
+    local value = string.format(
+        "↓%s ↑%s %s",
+        nethealth.rate(net.down),
+        nethealth.rate(net.up),
+        colored(health == "ok" and palette.muted or color, link)
+    )
+    local details = string.format(
+        "Network %s • %s\n↓ %s/s  ↑ %s/s\nInternet %s: %s\nRouter %s: %s",
+        net.iface or "–",
+        label,
+        trim(nethealth.rate(net.down)),
+        trim(nethealth.rate(net.up)),
+        net_ping_host,
+        ping_summary(ping),
+        net.gateway or "–",
+        ping_summary(net.router)
+    )
 
-    cpu.container:buttons(gears.table.join(
-        awful.button({}, 1, open_monitor)
-    ))
-    memory.container:buttons(gears.table.join(
-        awful.button({}, 1, open_monitor)
-    ))
-
-    table.insert(system_views, {
-        cpu_icon = cpu.icon,
-        cpu_value = cpu.value,
-        cpu_tooltip = cpu_tooltip,
-        mem_icon = memory.icon,
-        mem_value = memory.value,
-        mem_tooltip = mem_tooltip,
-    })
-
-    if not system_timer then
-        system_timer = gears.timer {
-            timeout = 3,
-            autostart = true,
-            call_now = true,
-            callback = update_system_stats,
-        }
+    for _, view in ipairs(system_views) do
+        view.net.icon:set_markup(colored(color, "󰖟"))
+        view.net.value:set_markup(value)
+        view.net.tooltip:set_text(details)
     end
+end
 
-    return cpu.container, memory.container
+local function update_net_traffic()
+    local iface, gateway = nethealth.default_route(read_all("/proc/net/route") or "")
+    local counters = iface and "/sys/class/net/" .. iface .. "/statistics/"
+    local rx = counters and tonumber(read_first_line(counters .. "rx_bytes")) or 0
+    local tx = counters and tonumber(read_first_line(counters .. "tx_bytes")) or 0
+    if iface and iface == net.iface then
+        net.down = math.max(0, rx - net.rx) / system_interval
+        net.up = math.max(0, tx - net.tx) / system_interval
+    else
+        net.down, net.up = 0, 0
+    end
+    net.iface, net.gateway, net.rx, net.tx = iface, gateway, rx, tx
+    show_net()
+end
+
+local function ping(host, slot)
+    awful.spawn.easy_async(
+        { "env", "LC_ALL=C", "ping", "-q", "-c", "10", "-i", "0.2", "-W", "1", host },
+        function(output)
+            net[slot] = nethealth.parse_ping(output)
+            show_net()
+        end
+    )
+end
+
+local function update_net_health()
+    ping(net_ping_host, "internet")
+    if net.gateway then
+        ping(net.gateway, "router")
+    else
+        net.router = nil
+    end
 end
 
 -- ThinkPad platform profile: red TrackPoint dot + profile + firmware hotkeys.
 -- ponytail: sysfs is root-only to write, so the widget just shows the Fn keys.
 local profile_names = { ["low-power"] = "low", balanced = "bal", performance = "perf" }
-local function make_profile_widget()
-    local text = wibox.widget { font = "InputMono Nerd Font 9", widget = wibox.widget.textbox }
-    gears.timer {
-        timeout = 2,
-        autostart = true,
-        call_now = true,
-        callback = function()
-            local p = read_first_line("/sys/firmware/acpi/platform_profile") or "?"
-            text:set_markup(string.format(
-                "<span foreground='%s'>●</span> %s <span foreground='%s'>Fn+L/M/H</span>",
-                palette.red, profile_names[p] or p, palette.muted
-            ))
-        end,
+local function update_profile()
+    local profile = read_first_line("/sys/firmware/acpi/platform_profile") or "?"
+    local markup = string.format(
+        "%s %s %s",
+        colored(palette.red, "●"),
+        profile_names[profile] or profile,
+        colored(palette.muted, "Fn+L/M/H")
+    )
+    for _, view in ipairs(system_views) do
+        view.profile:set_markup(markup)
+    end
+end
+
+local function make_system_widgets()
+    local view = {
+        cpu = make_capsule("--%", "CPU data is loading…"),
+        mem = make_capsule("--%", "Memory data is loading…"),
+        net = make_capsule("", "Network data is loading…"),
+        profile = wibox.widget.textbox(),
     }
-    return make_module(text, palette.surface, 9, 9)
+    local open_monitor = gears.table.join(awful.button({}, 1, function()
+        awful.spawn(terminal .. " -e htop")
+    end))
+    view.cpu.container:buttons(open_monitor)
+    view.mem.container:buttons(open_monitor)
+    table.insert(system_views, view)
+
+    if not system_timer then
+        system_timer = gears.timer {
+            timeout = system_interval,
+            autostart = true,
+            call_now = true,
+            callback = function()
+                update_cpu_memory()
+                update_net_traffic()
+                update_profile()
+            end,
+        }
+        -- Started after the first traffic update, which finds the router to ping.
+        gears.timer { timeout = 10, autostart = true, call_now = true, callback = update_net_health }
+    end
+
+    return make_module(view.profile, 9), view.cpu.container, view.mem.container, view.net.container
 end
 
 -- Create a wibox for each screen and add it
@@ -1101,9 +1071,6 @@ local tag_widget_template = {
             objects = { self },
             text = "Workspace " .. t.name,
             delay_show = 0.3,
-            bg = palette.surface,
-            fg = palette.foreground,
-            shape = gears.shape.rectangle,
         }
         update_tag_widget(self, t, index)
     end,
@@ -1145,14 +1112,6 @@ awful.screen.connect_for_each_screen(function(s)
 
     -- Create a promptbox for each screen
     s.mypromptbox = awful.widget.prompt()
-    -- Create an imagebox widget which will contain an icon indicating which layout we're using.
-    -- We need one layoutbox per screen.
-    s.mylayoutbox = awful.widget.layoutbox(s)
-    s.mylayoutbox:buttons(gears.table.join(
-                           awful.button({ }, 1, function () awful.layout.inc( 1) end),
-                           awful.button({ }, 3, function () awful.layout.inc(-1) end),
-                           awful.button({ }, 4, function () awful.layout.inc( 1) end),
-                           awful.button({ }, 5, function () awful.layout.inc(-1) end)))
     -- Create a taglist widget
     s.mytaglist = awful.widget.taglist {
         screen  = s,
@@ -1210,37 +1169,18 @@ awful.screen.connect_for_each_screen(function(s)
         border_width = 0,
     }
 
-    local keyboard_layout = awful.widget.keyboardlayout()
-    local keyboard = make_module(
-        make_labeled_widget("󰌌", keyboard_layout),
-        palette.surface
-    )
-    local systray = wibox.widget.systray()
-    systray:set_base_size(18)
-    local tray = make_module(systray, palette.surface, 8, 8)
-    tray:set_visible(s == screen.primary)
-    local clock = make_module(
-        wibox.widget.textclock(
-            "<span font='InputMono Nerd Font 9' foreground='" .. palette.blue .. "'>󰥔 </span>" ..
-            "<span font='InputMono Nerd Font 9' foreground='" .. palette.secondary .. "'>%a %d %b  </span>" ..
-            "<span font='InputMono Nerd Font 9' foreground='" ..
-                palette.foreground .. "'>%H:%M</span>"
-        ),
-        palette.surface
-    )
-    local layout = make_module(
-        wibox.widget {
-            s.mylayoutbox,
-            top = 7,
-            bottom = 7,
-            widget = wibox.container.margin,
-        },
-        palette.surface,
-        8,
-        8
-    )
-    s.myprofilewidget = make_profile_widget()
-    s.mycpuwidget, s.mymemorywidget = make_system_widgets()
+    local keyboard = make_module(wibox.widget {
+        wibox.widget.textbox(colored(palette.blue, "󰌌")),
+        awful.widget.keyboardlayout(),
+        spacing = 6,
+        layout = wibox.layout.fixed.horizontal,
+    })
+    local clock = make_module(wibox.widget.textclock(
+        colored(palette.blue, "󰥔 ") ..
+        colored(palette.secondary, "%a %d %b  ") ..
+        colored(palette.foreground, "%H:%M")
+    ))
+    s.myprofilewidget, s.mycpuwidget, s.mymemorywidget, s.mynetwidget = make_system_widgets()
     s.myweatherwidget = make_weather_widget()
     s.mybatterywidget = make_battery_widget()
 
@@ -1287,6 +1227,7 @@ awful.screen.connect_for_each_screen(function(s)
                 s.myprofilewidget,
                 s.mycpuwidget,
                 s.mymemorywidget,
+                s.mynetwidget,
                 clock,
                 s.myweatherwidget,
                 s.mybatterywidget,

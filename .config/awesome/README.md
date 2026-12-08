@@ -26,6 +26,26 @@ multiple windows. Browser title matching identifies the active tab; background
 tabs may require the browser's own tab mute control. Newly created streams are
 not tracked, and a silent window with no stream cannot be pre-muted.
 
+## Network
+
+The network capsule in the bar shows download and upload rates on the
+default-route interface, then the ping time to 1.1.1.1, with packet loss beside
+it when there is any. Every 10 seconds Awesome sends 10 pings to 1.1.1.1 and 10
+to the router.
+
+| Capsule colour | Internet ping |
+|----------------|---------------|
+| green | fine |
+| amber, "slow" | 100 ms average, 50 ms jitter, or 10% loss |
+| red, "congested" | 300 ms average or 30% loss |
+| red, "offline" | no reply |
+
+The tooltip also has the router's numbers: a clean router with a lossy internet
+line means the trouble is upstream of the Wi-Fi.
+
+Thresholds are at the top of `nethealth.lua`. `lua5.3 nethealth.lua` runs its
+self-check.
+
 ## Red VM sessions
 
 A tag shows a red dot while one of its terminals runs `ssh red-<tenant>`; the
