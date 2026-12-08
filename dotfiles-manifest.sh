@@ -66,6 +66,7 @@ USER_SCRIPTS=(
     "bin/btop"
     "bin/build-newtab-xpi"
     "bin/gemini-task"
+    "bin/red-sync"
     "bin/htop"
     "bin/steam"
 )
