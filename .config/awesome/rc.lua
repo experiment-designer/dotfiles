@@ -926,56 +926,35 @@ local tasklist_buttons = gears.table.join(
                                               awful.client.focus.byidx(-1)
                                           end))
 
-local function client_glyph(c)
-    local identity = table.concat({
-        c.class or "",
-        c.instance or "",
-        c.name or "",
-    }, " "):lower()
+-- Red VM sessions: a tag holding a terminal with a live `ssh red-<tenant>` shows a violet dot.
+-- Alacritty gives each window's shell its WINDOWID, which the ssh process inherits.
+local red_ssh = {}  -- X window id -> host
+local red_ssh_seen = ""
+local red_ssh_scan = [[
+for p in $(pgrep -x ssh); do
+    host=$(tr '\0' '\n' < /proc/$p/cmdline | grep -m1 -x 'red-.*') || continue
+    id=$(tr '\0' '\n' < /proc/$p/environ | sed -n 's/^WINDOWID=//p')
+    [ -n "$id" ] && echo "$id $host"
+done 2>/dev/null | sort]]
 
-    if identity:find("slack", 1, true) then
-        return ""
-    elseif identity:find("discord", 1, true) then
-        return ""
-    elseif identity:find("spotify", 1, true) then
-        return ""
-    elseif identity:find("firefox", 1, true) then
-        return "󰈹"
-    elseif identity:find("chrom", 1, true) or identity:find("edge", 1, true) then
-        return ""
-    elseif identity:find("nvim", 1, true) or identity:find("code", 1, true) then
-        return ""
-    elseif identity:find("wezterm", 1, true)
-        or identity:find("alacritty", 1, true)
-        or identity:find("kitty", 1, true) then
-        return ""
-    elseif identity:find("thunar", 1, true)
-        or identity:find("nautilus", 1, true)
-        or identity:find("dolphin", 1, true) then
-        return ""
-    elseif identity:find("claude", 1, true) then
-        return "✦"
-    end
-
-    return ""
-end
-
-local function tag_client_summary(t)
-    local clients = t:clients()
-    local glyphs = {}
-    local seen = {}
-
-    for _, c in ipairs(clients) do
-        local glyph = client_glyph(c)
-        if not seen[glyph] and #glyphs < 2 then
-            table.insert(glyphs, glyph)
-            seen[glyph] = true
-        end
-    end
-
-    local suffix = #clients > 1 and " ·" .. #clients or ""
-    return table.concat(glyphs, " ") .. suffix, clients
-end
+-- ponytail: polled, so the dot lags a connect or disconnect by up to 5 s; a shell hook could signal instead.
+gears.timer {
+    timeout = 5,
+    autostart = true,
+    call_now = true,
+    callback = function()
+        awful.spawn.easy_async_with_shell(red_ssh_scan, function(out)
+            if out == red_ssh_seen then return end
+            red_ssh_seen, red_ssh = out, {}
+            for id, host in out:gmatch("(%d+) (%S+)") do
+                red_ssh[tonumber(id)] = host
+            end
+            for s in screen do
+                if s.mytaglist then s.mytaglist._do_taglist_update() end
+            end
+        end)
+    end,
+}
 
 local function tag_tooltip_text(t, clients)
     if #clients == 0 then
@@ -998,7 +977,8 @@ local function tag_tooltip_text(t, clients)
 
         local title = (c.name or c.class or "Untitled"):gsub("[\r\n]+", " ")
         local class = c.class and "  [" .. c.class .. "]" or ""
-        table.insert(lines, "• " .. title .. class)
+        local red = red_ssh[c.window] and "  ⇄ " .. red_ssh[c.window] or ""
+        table.insert(lines, "• " .. title .. class .. red)
     end
     return table.concat(lines, "\n")
 end
@@ -1007,7 +987,7 @@ local firefox_icon_path = gears.filesystem.get_configuration_dir() .. "icons/fir
 local firefox_icon_colors = {}
 
 local function update_tag_widget(self, t, index)
-    local summary, clients = tag_client_summary(t)
+    local clients = t:clients()
     local number = self:get_children_by_id("number_role")[1]
     local number_color = t.urgent and palette.red
         or t.selected and palette.green
@@ -1027,14 +1007,16 @@ local function update_tag_widget(self, t, index)
         gears.string.xml_escape(t.name or tostring(index))
     ))
 
-    local has_firefox = false
+    local has_firefox, has_red = false, false
     for _, c in ipairs(clients) do
-        local class = (c.class or ""):lower()
-        local instance = (c.instance or ""):lower()
-        if class:find("firefox", 1, true) or instance:find("firefox", 1, true) then
-            has_firefox = true
-            break
-        end
+        local identity = ((c.class or "") .. " " .. (c.instance or "")):lower()
+        has_firefox = has_firefox or identity:find("firefox", 1, true) ~= nil
+        has_red = has_red or red_ssh[c.window] ~= nil
+    end
+
+    local red_marker = self:get_children_by_id("red_role")[1]
+    if red_marker then
+        red_marker.visible = has_red
     end
 
     local firefox_marker = self:get_children_by_id("firefox_role")[1]
@@ -1071,6 +1053,21 @@ local tag_widget_template = {
             left = 9,
             right = 9,
             top = 2,
+            widget = wibox.container.margin,
+        },
+        {
+            {
+                {
+                    id = "red_role",
+                    markup = "<span foreground='" .. palette.violet .. "'>●</span>",
+                    visible = false,
+                    widget = wibox.widget.textbox,
+                },
+                halign = "left",
+                valign = "center",
+                widget = wibox.container.place,
+            },
+            left = 3,
             widget = wibox.container.margin,
         },
         {

@@ -1,4 +1,6 @@
-# Window audio
+# Awesome
+
+## Window audio
 
 Focus a window and press **Mod+A** (Super/Windows+A) to mute its current
 playback streams. Press again to unmute. The notification names the affected
@@ -23,3 +25,9 @@ the fallback affects that application's current streams, potentially across
 multiple windows. Browser title matching identifies the active tab; background
 tabs may require the browser's own tab mute control. Newly created streams are
 not tracked, and a silent window with no stream cannot be pre-muted.
+
+## Red VM sessions
+
+A tag shows a violet dot while one of its terminals runs `ssh red-<tenant>`; the
+tag's tooltip names the host beside that window. Awesome polls every 5 seconds
+for `ssh` processes with a `red-*` host and maps each to its window by `WINDOWID`.
