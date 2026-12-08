@@ -926,7 +926,7 @@ local tasklist_buttons = gears.table.join(
                                               awful.client.focus.byidx(-1)
                                           end))
 
--- Red VM sessions: a tag holding a terminal with a live `ssh red-<tenant>` shows a violet dot.
+-- Red VM sessions: a tag holding a terminal with a live `ssh red-<tenant>` shows a red dot.
 -- Alacritty gives each window's shell its WINDOWID, which the ssh process inherits.
 local red_ssh = {}  -- X window id -> host
 local red_ssh_seen = ""
@@ -1059,7 +1059,7 @@ local tag_widget_template = {
             {
                 {
                     id = "red_role",
-                    markup = "<span foreground='" .. palette.violet .. "'>●</span>",
+                    markup = "<span foreground='" .. palette.red .. "'>●</span>",
                     visible = false,
                     widget = wibox.widget.textbox,
                 },

@@ -28,6 +28,6 @@ not tracked, and a silent window with no stream cannot be pre-muted.
 
 ## Red VM sessions
 
-A tag shows a violet dot while one of its terminals runs `ssh red-<tenant>`; the
+A tag shows a red dot while one of its terminals runs `ssh red-<tenant>`; the
 tag's tooltip names the host beside that window. Awesome polls every 5 seconds
 for `ssh` processes with a `red-*` host and maps each to its window by `WINDOWID`.
