@@ -11,6 +11,7 @@ if [ "${1:-}" = --check ]; then
   model=${2:-$model}
   account="agy's own sign-in"
   [ -n "${AGY_ADC_AUTH:-}" ] && account="Application Default Credentials, project $(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("gcp", {}).get("project", "unset"))' "$HOME/.gemini/antigravity-cli/settings.json" 2>/dev/null || echo unset)"
+  [ -x "$HOME/.local/bin/agy" ] || { echo "FAIL: agy is not installed (~/.local/bin/agy) | account: $account"; exit 1; }
   "$HOME/.local/bin/agy" models 2>/dev/null | grep -qF "$model" || { echo "FAIL: agy does not list '$model' | account: $account"; exit 1; }
   empty=$(mktemp -d)  # no project instructions to inject
   if "$0" -m "$model" -d "$empty" 'Reply with exactly the word ok. Use no tools.' 2>/dev/null | grep -q '^gemini: '; then
