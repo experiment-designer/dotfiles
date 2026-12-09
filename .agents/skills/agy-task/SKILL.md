@@ -1,6 +1,6 @@
 ---
 name: agy-task
-description: Run orchestrator-selected or user-requested Sonnet/Opus subagents through agy in Codex and Claude Code, or launch explicitly requested Gemini/Antigravity work. Use the existing gemini-task wrapper on the account this machine's agy is set to; ordinary model questions do not launch work.
+description: Run orchestrator-selected or user-requested Sonnet/Opus subagents through agy in Codex and Claude Code, or launch explicitly requested Gemini/Antigravity work. Use the existing gemini-task wrapper on the account this machine's agy is set to; ordinary model questions do not launch work. This is "the recipe" (the agy, Gemini or subagent recipe); for "is model X working here", run `gemini-task --check '<model>'`.
 ---
 
 # Agy Task
@@ -22,6 +22,7 @@ description: Run orchestrator-selected or user-requested Sonnet/Opus subagents t
 
 ## Model selection
 
+- Is a model working on this machine? `~/.local/bin/gemini-task --check '<supported-model>'` answers in one line: ok or FAIL, with the account agy is on; it checks the listing and does a one-word run.
 - `~/.local/bin/agy models` is the only model list. Run it before the session's first launch and copy the exact supported name; do not invent an API-style slug.
 - Gemini: take the model and level the user names. Unnamed, match the level to the task: Low for narrow edits, Medium for moderately complex bounded work, High for large, detail-heavy assignments. High levels can run for a long time; elapsed time alone is not a stall.
 - If a model is absent or rejected, report its unavailability. Stop without substitution when the user required it; when the orchestrator selected it, you may reassign to another available authorized worker after explaining why, including native Sol in Codex. No silent downgrade, native Claude/API fallback, or automatic Gemini substitution.

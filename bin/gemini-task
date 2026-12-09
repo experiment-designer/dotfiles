@@ -1,11 +1,28 @@
 #!/usr/bin/env bash
 # Run a task on an agy agent (Google Antigravity CLI), on whatever account agy is logged in to.
 # usage: gemini-task [-m model] [-c conversation_id] [-d workdir] 'prompt'   (or prompt on stdin)
+#        gemini-task --check ['model']   is that model working here? One line: ok or FAIL, and the account agy is on.
 # Live, one line per step (what the agent says, each tool call): on stderr, and in
 # $XDG_RUNTIME_DIR/agy-task/<pid>.log, which the agy-live Claude Code mod shows above the prompt.
 # stdout, at the end: the response text, then a footer: model | seconds | tokens | conversation_id.
 set -euo pipefail
 model='Gemini 4 Neon (XHigh)'
+if [ "${1:-}" = --check ]; then
+  model=${2:-$model}
+  account="agy's own sign-in"
+  [ -n "${AGY_ADC_AUTH:-}" ] && account="Application Default Credentials, project $(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("gcp", {}).get("project", "unset"))' "$HOME/.gemini/antigravity-cli/settings.json" 2>/dev/null || echo unset)"
+  "$HOME/.local/bin/agy" models 2>/dev/null | grep -qF "$model" || { echo "FAIL: agy does not list '$model' | account: $account"; exit 1; }
+  empty=$(mktemp -d)  # no project instructions to inject
+  if "$0" -m "$model" -d "$empty" 'Reply with exactly the word ok. Use no tools.' 2>/dev/null | grep -q '^gemini: '; then
+    result="ok: '$model' is listed and answered a one-word run"
+  else
+    result="FAIL: '$model' is listed but its run failed"
+  fi
+  rmdir "$empty"
+  echo "$result | account: $account"
+  [ "${result%%:*}" = ok ]
+  exit
+fi
 conv=""
 workdir="$PWD"
 while getopts 'm:c:d:' opt; do
