@@ -1,6 +1,6 @@
 ---
 name: agy-task
-description: Run orchestrator-selected or user-requested Sonnet/Opus subagents through agy in Codex and Claude Code, or launch explicitly requested Gemini/Antigravity work. Use the existing gemini-task wrapper with the company Vertex account; ordinary model questions do not launch work.
+description: Run orchestrator-selected or user-requested Sonnet/Opus subagents through agy in Codex and Claude Code, or launch explicitly requested Gemini/Antigravity work. Use the existing gemini-task wrapper on the account this machine's agy is set to; ordinary model questions do not launch work.
 ---
 
 # Agy Task
@@ -11,7 +11,14 @@ description: Run orchestrator-selected or user-requested Sonnet/Opus subagents t
 - In either host, prefer Sonnet 5.5 for bounded implementation, investigation, tests, and documentation; Opus 5.5 for difficult diagnosis, open-ended judgments, and demanding reviews.
 - Codex's Astra at `xhigh` may keep using Sol or choose Sonnet/Opus based on actual quality, failed checks, repeated missed requirements, and progress; Sonnet can provide a fresh approach to bounded work. No further permission or mandatory retry sequence is needed. Explicit user model choices control; briefly explain switches.
 - Gemini is explicit opt-in: launch it only when the user requests Gemini or agy/Antigravity delegation. Do not substitute it when Claude is unavailable.
-- Sol is inexpensive because it is token-efficient; Sonnet and Opus are inexpensive through agy's company Vertex account. Preserve that auth path. [Anthropic's model comparison](https://www.anthropic.com/claude-sonnet-5-5) supports the task split; actual CLI discovery determines availability.
+- Sol is inexpensive because it is token-efficient; Sonnet and Opus are inexpensive through the Google Cloud account agy is set to. Preserve that auth path ([Account](#account)). [Anthropic's model comparison](https://www.anthropic.com/claude-sonnet-5-5) supports the task split; actual CLI discovery determines availability.
+
+## Account
+
+- The recipe names no account: the wrapper runs agy on whatever this machine's agy is signed in to. Which account is each machine's own setting.
+- On a tenant's Red VM, or any machine holding a client's data, agy runs only as that machine's service account in the client's own project, so prompts stay in its environment: `AGY_ADC_AUTH=1` in the environment (Application Default Credentials), and `gcp.project` naming that project, with `gcp.location`, in `~/.gemini/antigravity-cli/settings.json`. Check both before a session's first launch; if either is off, stop and ask the user. A personal sign-in there is wrong even when it works.
+- Elsewhere, use the account agy is already on. With none, or when a launch fails on sign-in, ask the user which account to use and let them sign in.
+- Never switch a machine's account on your own.
 
 ## Model selection
 
