@@ -6,16 +6,18 @@
 #   ~/.local/bin/gemini-task     the wrapper that recipe calls
 #   ~/.claude/skills/agy-live    the mod drawing the wrapper's live steps above the prompt
 #   ~/.claude/keybindings.json   alt+a toggles that band
+#   ~/.config/btop               btop's settings and phosphor theme (btop itself, and htop linked to it, live in the VM's ~/.local)
 # No binaries and no credentials: agy is installed and signed in on the remote machine itself.
 set -euo pipefail
 [ -s ~/.codex/AGENTS.md ]
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-mkdir -p "$stage/.claude/skills" "$stage/.local/bin"
+mkdir -p "$stage/.claude/skills" "$stage/.local/bin" "$stage/.config"
 sed -e '1i <!-- Copied from the laptop at each connection: edit it there. -->' -e '/^## Local Google Cloud/,$d' \
   ~/.codex/AGENTS.md >"$stage/.claude/CLAUDE.md"
 cp -rL ~/.claude/skills/agy-task ~/.claude/skills/agy-live "$stage/.claude/skills/"
 cp -L ~/.claude/keybindings.json "$stage/.claude/"
 cp -L ~/.local/bin/gemini-task "$stage/.local/bin/"
-tar -czf - -C "$stage" .claude .local |
+cp -rL ~/.config/btop "$stage/.config/"
+tar -czf - -C "$stage" .claude .local .config |
   ssh -o PermitLocalCommand=no -o ClearAllForwardings=yes -o ControlMaster=no -o BatchMode=yes "$1" 'tar -xzf - --no-overwrite-dir -C ~'
