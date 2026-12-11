@@ -40,7 +40,7 @@ Use the canonical wrapper with an explicit resolved model and absolute working d
 - Use the requested directory, or the current workspace. Shell-quote the task as one argument; never interpolate it unquoted. Ask the delegate to use absolute file paths.
 - Give each delegate a concrete deliverable, file ownership, necessary context, and validation criteria. Run independent work concurrently within available capacity without overlapping edits; sequence dependent work.
 - Start a long-running command session with a short initial yield, announce the launch, and poll that same session until completion. Continue useful independent work while it runs.
-- While it runs the wrapper reports one line per step (what the delegate says, each tool call) on stderr and in a per-run log; in Claude Code the `agy-live` mod draws that log as a band above the prompt. The response and receipt come on stdout at the end.
+- While it runs the wrapper reports one line per step (what the delegate says, each tool call) on stderr and in a per-run log; in Claude Code the `agy-live` mod draws that log as a band above the prompt, toggled with alt+a. The response and receipt come on stdout at the end.
 - Do not impose an arbitrary ten-minute deadline. The wrapper supplies a long timeout; polling yields must not terminate a healthy command. Investigate actual errors or lack of progress before interrupting.
 - Resume through the wrapper, retaining explicit `-m`, `-d`, and `-c`; never resume with bare agy. Send focused corrections for remaining work rather than restarting completed work.
 
