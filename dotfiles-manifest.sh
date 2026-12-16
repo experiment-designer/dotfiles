@@ -17,6 +17,7 @@ HOME_DOTFILES=(
     ".config/input-remapper-2/presets/Logitech G305 X SL/stalker.json"
     ".config/input-remapper-2/presets/Logitech USB Receiver/stalker.json"
     ".config/mimeapps.list"
+    ".config/systemd/user/red-repo@.service"
     ".config/systemd/user/stalker-autosave.service"
     ".local/share/applications/firefox-developer-edition.desktop"
     ".mozilla/native-messaging-hosts/tridactyl.json"

@@ -1,0 +1,14 @@
+[Unit]
+Description=Red client repository for %i on localhost:27461
+Wants=ssh-agent.socket
+After=ssh-agent.socket
+
+[Service]
+Environment=SSH_AUTH_SOCK=%t/ssh-agent.socket
+# Keep the forward independent of interactive SSH sessions and their shared socket.
+ExecStart=/usr/bin/ssh -NT -S none -o ControlMaster=no -o BatchMode=yes -o ConnectTimeout=20 -o ExitOnForwardFailure=yes -L localhost:27461:127.0.0.1:27459 red-%i
+Restart=always
+RestartSec=10s
+
+[Install]
+WantedBy=default.target
