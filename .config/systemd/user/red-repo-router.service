@@ -1,0 +1,10 @@
+[Unit]
+Description=Sends localhost:27459, the address every client repo gives itself, to the right red-repo@ tunnel
+
+[Service]
+ExecStart=%h/.local/bin/red-repo-router
+Restart=always
+RestartSec=10s
+
+[Install]
+WantedBy=default.target

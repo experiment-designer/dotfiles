@@ -8,7 +8,7 @@
   :root{
     --bg:#16181d; --fg0:#e6e9ed; --fg1:#b7bec8; --fg2:#7b838f;
     --line0:#3a404a; --line1:#e6e9ed;
-    --amber:#ffb340; --blue:#5b9dff; --cyan:#5ed3f3; --sage:#98c379; --magenta:#d67cff;
+    --amber:#ffb340; --cyan:#5ed3f3; --sage:#98c379; --magenta:#d67cff;
     --mono:"InputMono Nerd Font","InputMonoCondensed Nerd Font",monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0;border-radius:0!important}
@@ -48,7 +48,6 @@
   #clock .sec{font-size:32px; color:var(--fg2); font-weight:400; letter-spacing:0; vertical-align:top}
   #meta{margin-top:10px; display:flex; gap:22px; align-items:baseline; flex-wrap:wrap}
   #date{color:var(--fg1); font-size:15px}
-  #date .k{color:var(--fg2)}
   #greet{color:var(--fg1); font-size:15px}
   #greet b{color:var(--amber); font-weight:400}
 
@@ -82,7 +81,6 @@
   .group.dev h2{color:var(--amber)}
   .group.media h2{color:var(--magenta)}
   .group.work h2{color:var(--cyan)}
-  .group.ref h2{color:var(--sage)}
   .group ul{list-style:none}
   .group li{margin:2px 0}
   .group a{
@@ -120,7 +118,7 @@
     <header>
       <div id="clock" aria-live="off">--<span class="sep">:</span>--</div>
       <div id="meta">
-        <div id="date"><span class="k"></span> <span id="datetext"></span></div>
+        <div id="date"><span id="datetext"></span></div>
         <div id="greet"></div>
       </div>
     </header>
@@ -140,6 +138,8 @@
     <span class="tag">phosphor</span>
   </footer>
 
+<!-- One link per Red client repo, from bin/red-repo-router. Their names stay out of this repo. -->
+<script src="http://localhost:27459/links.js"></script>
 <script src="newtab.js"></script>
 </body>
 </html>

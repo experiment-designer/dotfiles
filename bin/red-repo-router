@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Holds localhost:27459 so Firefox can keep every client repo open and signed in at once.
+
+Each Red VM serves its client repo as http://localhost:27459/, and its sign-in returns only to
+that address. Two tunnels cannot both be that address, and on plain `localhost` they would share
+one sign-in cookie. So red-repo@<tenant> forwards each one to its own port, Firefox opens it as
+http://<tenant>.localhost:<port>/, a host with a cookie of its own, and this server redirects
+whatever still arrives at localhost:27459:
+
+- /<tenant>/...  A start-page link. Goes to that tenant through its sign-in page, because a
+                 signed-out server answers 404 for a private repo.
+- anything else  The return from sign-in, or a link the server wrote with its own address. Goes
+                 to the tenant opened last (cookie). So signing in from an old tab of another
+                 tenant fails; open that tenant from the start page instead.
+- /links.js      The start page's links, one per tenant.
+
+The tenants are in ~/.config/red-repo.ports, one `<tenant>=<port>` line each. That file stays on
+this machine, outside dotfiles: it names clients, and nothing in dotfiles may.
+
+`red-repo-router test` checks the routing.
+"""
+import json
+import sys
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import quote
+
+PORTS = dict(
+    line.split("=")
+    for line in (Path.home() / ".config/red-repo.ports").read_text().splitlines()
+    if line and not line.startswith("#")
+)
+
+
+def route(path: str, cookies: str) -> tuple[str, str] | None:
+    """The tenant a request to localhost:27459 belongs to, and the address to send it to."""
+    first = path.split("?")[0].strip("/").split("/")[0]
+    last = SimpleCookie(cookies).get("tenant")
+    tenant = first if first in PORTS else last.value if last else None
+    if tenant not in PORTS:
+        return None
+    if first in PORTS:
+        path = "/user/login?redirect_to=" + quote(path, safe="")
+    return tenant, f"http://{tenant}.localhost:{PORTS[tenant]}{path}"
+
+
+def links_js() -> bytes:
+    """What the start page loads: [label, address] for each tenant's repo."""
+    links = [[tenant, f"http://localhost:27459/{tenant}/client"] for tenant in PORTS]
+    return f"window.RED_REPO_LINKS = {json.dumps(links)};\n".encode()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/links.js":
+            return self.answer(200, {"Content-Type": "text/javascript"}, links_js())
+        found = route(self.path, self.headers.get("Cookie", ""))
+        if not found:
+            return self.send_error(404, "Open a client repo from the start page first")
+        tenant, location = found
+        cookie = f"tenant={tenant}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly"
+        self.answer(302, {"Location": location, "Set-Cookie": cookie})
+
+    def answer(self, status: int, headers: dict[str, str], body: bytes = b""):
+        self.send_response(status)
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass  # the request line carries the sign-in code
+
+
+if sys.argv[1:] == ["test"]:
+    PORTS = {"a": "1", "b": "2"}
+    assert route("/a/client?x=1", "") == ("a", "http://a.localhost:1/user/login?redirect_to=%2Fa%2Fclient%3Fx%3D1")
+    assert route("/user/oauth2/google/callback?code=c&state=s", "tenant=b") == (
+        "b",
+        "http://b.localhost:2/user/oauth2/google/callback?code=c&state=s",
+    )
+    assert route("/a", "tenant=b")[0] == "a"
+    assert route("/user/login", "") is None and route("/", "tenant=zz") is None and route("*", "") is None
+    assert links_js() == b'window.RED_REPO_LINKS = [["a", "http://localhost:27459/a/client"], ["b", "http://localhost:27459/b/client"]];\n'
+    print("ok")
+else:
+    ThreadingHTTPServer(("127.0.0.1", 27459), Handler).serve_forever()

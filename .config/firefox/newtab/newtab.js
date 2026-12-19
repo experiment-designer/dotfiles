@@ -5,8 +5,9 @@
   var GROUPS = [
     {cls:"dev",  name:"dev",   links:[
       ["github",        "https://github.com"],
-      ["linear",        "https://linear.app"],
-    ]},
+      ["linear",        "https://linear.app"]
+      // then one link per Red client repo, which index.html loads from bin/red-repo-router
+    ].concat(window.RED_REPO_LINKS || [])},
     {cls:"media", name:"media", links:[
       ["youtube", "https://youtube.com"],
       ["spotify", "https://open.spotify.com"],
@@ -116,6 +117,4 @@
       }, 380);
     }
   });
-
-  /* keep focus on the search box */
 })();
