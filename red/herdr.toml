@@ -24,22 +24,24 @@ pane_outer_borders = false
 pane_scrollbars = false
 pane_gaps = false
 prompt_new_tab_name = false
-# The key hint, always in view at the right of the tab row.
-hide_tab_bar_when_single_tab = false
-tab_bar_right = [{ type = "text", text = "ctrl+alt +  enter new · j k move · C close · f full · c tab · ← → 1-9 tabs · s all keys" }]
+hide_tab_bar_when_single_tab = true
 
 [keys]
-# Awesome's keys, with ctrl+alt in place of Mod. Herdr's own keys (ctrl+b, then a key) all still work.
-split_vertical = ["prefix+v", "ctrl+alt+enter"]          # Mod+Return: a new terminal
-cycle_pane_next = ["prefix+tab", "ctrl+alt+j"]           # Mod+j, Mod+k: next and previous window
-cycle_pane_previous = ["prefix+shift+tab", "ctrl+alt+k"]
-resize_pane_left = "ctrl+alt+h"                          # Mod+h, Mod+l: narrower and wider
-resize_pane_right = "ctrl+alt+l"
-close_pane = ["prefix+x", "ctrl+alt+shift+c"]            # Mod+Shift+c: close
-zoom = ["prefix+z", "ctrl+alt+f"]                        # Mod+f: fullscreen
-last_pane = "ctrl+alt+tab"                               # Mod+Tab: go back
-previous_tab = ["prefix+p", "ctrl+alt+left"]             # Mod+Left, Mod+Right, Mod+1..9: tabs stand in for tags
+# Awesome keys. Inside a Red terminal awesome hands Mod+Return, j, k, h and l to the terminal
+# (~/dotfiles/.config/awesome/red.lua), and they arrive here as super+key. All of them are also on
+# ctrl+alt in place of Mod, for the keys awesome keeps. Herdr keys (ctrl+b, then a key) all still work.
+split_vertical = ["prefix+v", "super+enter", "ctrl+alt+enter"]       # Mod+Return: a new terminal
+cycle_pane_next = ["prefix+tab", "super+j", "ctrl+alt+j"]            # Mod+j, Mod+k: next and previous window
+cycle_pane_previous = ["prefix+shift+tab", "super+k", "ctrl+alt+k"]
+resize_pane_left = ["super+h", "ctrl+alt+h"]                         # Mod+h, Mod+l: narrower and wider
+resize_pane_right = ["super+l", "ctrl+alt+l"]
+# Mod+Shift+c stays with awesome: it closes the window, and the session goes on. Closing a pane ends what runs
+# in it, so it has a key of its own, without shift: alt+shift switches the keyboard layout on the laptop.
+close_pane = ["prefix+x", "ctrl+alt+x"]
+zoom = ["prefix+z", "ctrl+alt+f"]                                    # Mod+f: fullscreen
+last_pane = "ctrl+alt+tab"                                           # Mod+Tab: go back
+previous_tab = ["prefix+p", "ctrl+alt+left"]                         # Mod+Left, Mod+Right, Mod+1..9: tabs stand in for tags
 next_tab = ["prefix+n", "ctrl+alt+right"]
 switch_tab = ["prefix+1..9", "ctrl+alt+1..9"]
 new_tab = ["prefix+c", "ctrl+alt+c"]
-help = ["prefix+?", "ctrl+alt+s"]                        # Mod+s: show keys
+help = ["prefix+?", "ctrl+alt+s"]                                    # Mod+s: show keys

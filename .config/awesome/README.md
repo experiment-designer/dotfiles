@@ -48,6 +48,14 @@ self-check.
 
 ## Red VM sessions
 
-A tag shows a red dot while one of its terminals runs `ssh red-<tenant>`; the
-tag's tooltip names the host beside that window. Awesome polls every 5 seconds
-for `ssh` processes with a `red-*` host and maps each to its window by `WINDOWID`.
+`red.lua`. Awesome polls every 5 seconds for `ssh` processes with a `red-*` host
+and maps each to its window by `WINDOWID`.
+
+- A tag shows a red dot while one of its terminals runs `ssh red-<tenant>`; the
+  tag's tooltip names the host beside that window.
+- While such a terminal has focus, awesome lets go of Mod+Return, Mod+j, Mod+k,
+  Mod+h and Mod+l. Herdr on the VM answers them: a new pane, the next and the
+  previous pane, narrower and wider (`~/dotfiles/red/herdr.toml`). Every other
+  key stays with awesome: Mod+Shift+c closes the window and the session goes on.
+- Mod+i switches the hand-over off and on, for a Red terminal that shares its
+  tag with other windows.

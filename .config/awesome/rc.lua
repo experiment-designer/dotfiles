@@ -896,35 +896,13 @@ local tasklist_buttons = gears.table.join(
                                               awful.client.focus.byidx(-1)
                                           end))
 
--- Red VM sessions: a tag holding a terminal with a live `ssh red-<tenant>` shows a red dot.
--- Alacritty gives each window's shell its WINDOWID, which the ssh process inherits.
-local red_ssh = {}  -- X window id -> host
-local red_ssh_seen = ""
-local red_ssh_scan = [[
-for p in $(pgrep -x ssh); do
-    host=$(tr '\0' '\n' < /proc/$p/cmdline | grep -m1 -x 'red-.*') || continue
-    id=$(tr '\0' '\n' < /proc/$p/environ | sed -n 's/^WINDOWID=//p')
-    [ -n "$id" ] && echo "$id $host"
-done 2>/dev/null | sort]]
-
--- ponytail: polled, so the dot lags a connect or disconnect by up to 5 s; a shell hook could signal instead.
-gears.timer {
-    timeout = 5,
-    autostart = true,
-    call_now = true,
-    callback = function()
-        awful.spawn.easy_async_with_shell(red_ssh_scan, function(out)
-            if out == red_ssh_seen then return end
-            red_ssh_seen, red_ssh = out, {}
-            for id, host in out:gmatch("(%d+) (%S+)") do
-                red_ssh[tonumber(id)] = host
-            end
-            for s in screen do
-                if s.mytaglist then s.mytaglist._do_taglist_update() end
-            end
-        end)
-    end,
-}
+-- Red VM sessions (red.lua): a tag holding a terminal with a live `ssh red-<tenant>` shows a red dot.
+local red_vm = require("red")
+awesome.connect_signal("red::sessions", function()
+    for s in screen do
+        if s.mytaglist then s.mytaglist._do_taglist_update() end
+    end
+end)
 
 local function tag_tooltip_text(t, clients)
     if #clients == 0 then
@@ -947,7 +925,8 @@ local function tag_tooltip_text(t, clients)
 
         local title = (c.name or c.class or "Untitled"):gsub("[\r\n]+", " ")
         local class = c.class and "  [" .. c.class .. "]" or ""
-        local red = red_ssh[c.window] and "  ⇄ " .. red_ssh[c.window] or ""
+        local host = red_vm.host(c)
+        local red = host and "  ⇄ " .. host or ""
         table.insert(lines, "• " .. title .. class .. red)
     end
     return table.concat(lines, "\n")
@@ -981,7 +960,7 @@ local function update_tag_widget(self, t, index)
     for _, c in ipairs(clients) do
         local identity = ((c.class or "") .. " " .. (c.instance or "")):lower()
         has_firefox = has_firefox or identity:find("firefox", 1, true) ~= nil
-        has_red = has_red or red_ssh[c.window] ~= nil
+        has_red = has_red or red_vm.host(c) ~= nil
     end
 
     local red_marker = self:get_children_by_id("red_role")[1]
@@ -1353,7 +1332,9 @@ globalkeys = gears.table.join(
               {description = "lua execute prompt", group = "awesome"}),
     -- Menubar
     awful.key({ modkey }, "p", function() menubar.show() end,
-              {description = "show the menubar", group = "launcher"})
+              {description = "show the menubar", group = "launcher"}),
+    awful.key({ modkey }, "i", red_vm.toggle_keys,
+              {description = "in a Red terminal: Mod+Return, j, k, h, l go inside, to Herdr, or stay here", group = "client"})
 )
 
 -- Store notification mute on the X window: survives Awesome reloads and is
@@ -1499,6 +1480,7 @@ clientbuttons = gears.table.join(
 
 -- Set keys
 root.keys(globalkeys)
+red_vm.pass_keys(globalkeys)  -- inside a Red terminal, Herdr gets Mod+Return, j, k, h and l
 -- }}}
 
 -- {{{ Rules
