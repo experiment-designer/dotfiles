@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Make a remote machine feel like this laptop, over ssh. usage: red-sync <ssh host>
-# ~/.ssh/config runs it at each new connection to a Red VM (LocalCommand). It sends:
+# ~/.ssh/config runs it at each new connection to a Red VM (LocalCommand), and the ssh function in ~/.zshrc
+# runs it when a terminal joins a connection still open. It sends:
 #   ~/.claude/CLAUDE.md          the personal instructions, without the laptop-only last section
 #   ~/.claude/skills/agy-task    the recipe for launching agy (Gemini) subagents
 #   ~/.local/bin/gemini-task     the wrapper that recipe calls
+#   ~/.local/bin/claude-usage    how much of the Claude plan is left, as /usage shows it
 #   ~/.claude/skills/agy-live    the mod drawing the wrapper's live steps above the prompt
 #   ~/.claude/keybindings.json   alt+a toggles that band
 #   ~/.config/btop               btop's settings and phosphor theme (btop itself, and htop linked to it, live in the VM's ~/.local)
 #   ~/.zshrc                     the shell, without its laptop-only second half, and its history-search plugin
 #   ~/.config/red/profile        hands a terminal from bash to zsh where zsh is installed (~/dotfiles/red/profile)
-#   ~/.config/herdr/config.toml  Herdr with awesome's keys and a key hint (~/dotfiles/red/herdr.toml)
+#   ~/.config/herdr/config.toml  Herdr with awesome's keys (~/dotfiles/red/herdr.toml)
 #   ~/.config/git/ignore         the global gitignore
 # No binaries and no credentials: agy and zsh are installed on the remote machine itself, and agy is signed in there.
 set -euo pipefail
@@ -26,6 +28,7 @@ sed -e '1i <!-- Copied from the laptop at each connection: edit it there. -->' -
 cp -rL ~/.claude/skills/agy-task ~/.claude/skills/agy-live "$stage/.claude/skills/"
 cp -L ~/.claude/keybindings.json "$stage/.claude/"
 cp -L ~/.local/bin/gemini-task "$stage/.local/bin/"
+cp -L ~/.local/bin/claude-usage "$stage/.local/bin/"
 cp -rL ~/.config/btop "$stage/.config/"
 sed -e '1i # Copied from the laptop at each connection: edit it there.' -e '/^# ---- Laptop only/,$d' ~/.zshrc >"$stage/.zshrc"
 cp -L ~/$plugin/zsh-history-substring-search.zsh "$stage/$plugin/"

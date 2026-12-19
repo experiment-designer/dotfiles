@@ -67,6 +67,7 @@ USER_SCRIPTS=(
     "bin/brightness-step"
     "bin/btop"
     "bin/build-newtab-xpi"
+    "bin/claude-usage"
     "bin/gemini-task"
     "bin/red-repo-router"
     "bin/red-sync"

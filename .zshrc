@@ -225,6 +225,13 @@ case ":$PATH:" in
 esac
 # pnpm end
 
+# Red VMs: ssh runs red-sync by itself only when it opens a new connection (LocalCommand in ~/.ssh/config).
+# A terminal that joins a connection still open syncs here, so every `ssh red-<tenant>` brings the VM up to date.
+ssh() {
+    [[ $1 == red-* && -S ~/.ssh/$1.sock ]] && (red-sync "$1" &)
+    command ssh "$@"
+}
+
 # --- blip: audible notification for long-running commands -------------------
 # preexec stores the start time + command name; precmd blips if the command ran
 # for >= $BLIP_MIN_SECONDS and is not an interactive/foreground program.

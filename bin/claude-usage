@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# How much of the Claude plan is left, for the account Claude Code is signed in with on this machine.
+# Asks the address Claude Code's /usage screen asks, with the sign-in Claude Code keeps in ~/.claude.
+# red-sync copies it to the Red VMs.
+# ponytail: Anthropic does not document that address; if it changes, /usage is the reference.
+set -euo pipefail
+token=$(jq -er .claudeAiOauth.accessToken ~/.claude/.credentials.json 2>/dev/null) || { echo "not signed in: run claude once" >&2; exit 1; }
+answer=$(curl -sf -m 15 https://api.anthropic.com/api/oauth/usage -H "Authorization: Bearer $token" -H "anthropic-beta: oauth-2025-04-20") ||
+  { echo "no answer: the sign-in may have run out, open claude once to renew it" >&2; exit 1; }
+jq -r '{five_hour: "session", seven_day: "week"} as $names
+  | to_entries[] | select(.value | type == "object" and .utilization != null)
+  | "\($names[.key] // .key): \(100 - .value.utilization | floor)% left"
+    + (.value.resets_at // "" | if . == "" then ""   # a window nothing was used in has no reset time
+       else ", resets " + (sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z") | fromdateiso8601 | strflocaltime("%a %d %b %H:%M %Z")) end)' <<<"$answer" ||
+  { echo "the answer has a shape this script does not know:" >&2; echo "$answer"; }
