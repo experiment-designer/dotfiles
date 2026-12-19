@@ -1,0 +1,45 @@
+# My Herdr on the Red VMs. red-sync copies it to ~/.config/herdr/config.toml there: edit it here.
+# It replaces the VM's /etc/herdr/config.toml, so the first settings repeat that file: the VM pins
+# Herdr's version and has no first-run setup.
+onboarding = false
+
+[update]
+version_check = false
+manifest_check = false
+
+[terminal]
+shell_mode = "login"
+
+[theme]
+name = "terminal" # the laptop terminal's own colours
+
+[ui]
+mobile_width_threshold = 0
+accent = "#ffb340"
+# Clicks stay with the laptop terminal, so selecting text copies as it does everywhere else.
+mouse_capture = false
+sidebar_start_collapsed = true
+sidebar_collapsed_mode = "hidden"
+pane_outer_borders = false
+pane_scrollbars = false
+pane_gaps = false
+prompt_new_tab_name = false
+# The key hint, always in view at the right of the tab row.
+hide_tab_bar_when_single_tab = false
+tab_bar_right = [{ type = "text", text = "ctrl+alt +  enter new · j k move · C close · f full · c tab · ← → 1-9 tabs · s all keys" }]
+
+[keys]
+# Awesome's keys, with ctrl+alt in place of Mod. Herdr's own keys (ctrl+b, then a key) all still work.
+split_vertical = ["prefix+v", "ctrl+alt+enter"]          # Mod+Return: a new terminal
+cycle_pane_next = ["prefix+tab", "ctrl+alt+j"]           # Mod+j, Mod+k: next and previous window
+cycle_pane_previous = ["prefix+shift+tab", "ctrl+alt+k"]
+resize_pane_left = "ctrl+alt+h"                          # Mod+h, Mod+l: narrower and wider
+resize_pane_right = "ctrl+alt+l"
+close_pane = ["prefix+x", "ctrl+alt+shift+c"]            # Mod+Shift+c: close
+zoom = ["prefix+z", "ctrl+alt+f"]                        # Mod+f: fullscreen
+last_pane = "ctrl+alt+tab"                               # Mod+Tab: go back
+previous_tab = ["prefix+p", "ctrl+alt+left"]             # Mod+Left, Mod+Right, Mod+1..9: tabs stand in for tags
+next_tab = ["prefix+n", "ctrl+alt+right"]
+switch_tab = ["prefix+1..9", "ctrl+alt+1..9"]
+new_tab = ["prefix+c", "ctrl+alt+c"]
+help = ["prefix+?", "ctrl+alt+s"]                        # Mod+s: show keys

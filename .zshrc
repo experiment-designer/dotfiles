@@ -2,11 +2,6 @@
 # clearing every new Alacritty/WezTerm window.
 [[ "$TERM" == rxvt* ]] && clear
 
-# iHD Driver
-#export LIBVA_DRIVER_NAME=iHD
-#export LIBVA_DRIVER_NAME=i965
-#export LIBVA_DRIVERS_PATH=/usr/lib/dri
-
 # Lines configured by zsh-newuser-install
 HISTFILE=~/.histfile
 HISTSIZE=1000
@@ -32,18 +27,6 @@ else
 fi
 unset _zcompdump
 # End of lines added by compinstall
-
-# Fix shell bugs
-export TERMINFO=/usr/share/terminfo 
-
-# Store personal credentials in ~/.config/zsh/secrets.zsh (mode 0600).
-# export ANTHROPIC_API_KEY=YOUR_KEY_HERE
-# export GEMINI_API_KEY=YOUR_KEY_HERE
-# export XAI_API_KEY=YOUR_KEY_HERE
-# export OPENAI_API_KEY=YOUR_KEY_HERE
-if [[ -r "$HOME/.config/zsh/secrets.zsh" ]]; then
-    source "$HOME/.config/zsh/secrets.zsh"
-fi
 
 # Prompt: native zsh, single line, no plugins and no external commands per
 # prompt beyond vcs_info's own git calls.
@@ -120,6 +103,46 @@ for keymap in emacs viins vicmd; do
 done
 unset keymap
 
+# Search history for the text already typed at the prompt.
+history_search_plugin="$HOME/.zsh_repos/zsh-history-substring-search/zsh-history-substring-search.zsh"
+if [[ -r "$history_search_plugin" ]]; then
+    source "$history_search_plugin"
+
+    for keymap in emacs viins; do
+        # WezTerm/xterm normal and application cursor modes.
+        bindkey -M "$keymap" '^[[A' history-substring-search-up
+        bindkey -M "$keymap" '^[[B' history-substring-search-down
+        bindkey -M "$keymap" '^[OA' history-substring-search-up
+        bindkey -M "$keymap" '^[OB' history-substring-search-down
+
+        # Use terminfo too when the current terminal provides it.
+        [[ -n "${terminfo[kcuu1]-}" ]] &&
+            bindkey -M "$keymap" "$terminfo[kcuu1]" history-substring-search-up
+        [[ -n "${terminfo[kcud1]-}" ]] &&
+            bindkey -M "$keymap" "$terminfo[kcud1]" history-substring-search-down
+    done
+fi
+unset history_search_plugin keymap
+
+# ---- Laptop only below. red-sync copies the lines above to the Red VMs as their ~/.zshrc. ----
+
+# iHD Driver
+#export LIBVA_DRIVER_NAME=iHD
+#export LIBVA_DRIVER_NAME=i965
+#export LIBVA_DRIVERS_PATH=/usr/lib/dri
+
+# Fix shell bugs
+export TERMINFO=/usr/share/terminfo 
+
+# Store personal credentials in ~/.config/zsh/secrets.zsh (mode 0600).
+# export ANTHROPIC_API_KEY=YOUR_KEY_HERE
+# export GEMINI_API_KEY=YOUR_KEY_HERE
+# export XAI_API_KEY=YOUR_KEY_HERE
+# export OPENAI_API_KEY=YOUR_KEY_HERE
+if [[ -r "$HOME/.config/zsh/secrets.zsh" ]]; then
+    source "$HOME/.config/zsh/secrets.zsh"
+fi
+
 # Yank to the system clipboard
 function vi-yank-xclip {
     zle vi-yank
@@ -149,27 +172,6 @@ fi
 
 # For aider
 export PATH="/home/guy/.local/bin:$PATH"
-
-# Search history for the text already typed at the prompt.
-history_search_plugin="$HOME/.zsh_repos/zsh-history-substring-search/zsh-history-substring-search.zsh"
-if [[ -r "$history_search_plugin" ]]; then
-    source "$history_search_plugin"
-
-    for keymap in emacs viins; do
-        # WezTerm/xterm normal and application cursor modes.
-        bindkey -M "$keymap" '^[[A' history-substring-search-up
-        bindkey -M "$keymap" '^[[B' history-substring-search-down
-        bindkey -M "$keymap" '^[OA' history-substring-search-up
-        bindkey -M "$keymap" '^[OB' history-substring-search-down
-
-        # Use terminfo too when the current terminal provides it.
-        [[ -n "${terminfo[kcuu1]-}" ]] &&
-            bindkey -M "$keymap" "$terminfo[kcuu1]" history-substring-search-up
-        [[ -n "${terminfo[kcud1]-}" ]] &&
-            bindkey -M "$keymap" "$terminfo[kcud1]" history-substring-search-down
-    done
-fi
-unset history_search_plugin keymap
 
         
 #export PATH="/usr/local/bin:$PATH"

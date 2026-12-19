@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy the personal agent setup to a remote machine over ssh. usage: red-sync <ssh host>
+# Make a remote machine feel like this laptop, over ssh. usage: red-sync <ssh host>
 # ~/.ssh/config runs it at each new connection to a Red VM (LocalCommand). It sends:
 #   ~/.claude/CLAUDE.md          the personal instructions, without the laptop-only last section
 #   ~/.claude/skills/agy-task    the recipe for launching agy (Gemini) subagents
@@ -7,17 +7,33 @@
 #   ~/.claude/skills/agy-live    the mod drawing the wrapper's live steps above the prompt
 #   ~/.claude/keybindings.json   alt+a toggles that band
 #   ~/.config/btop               btop's settings and phosphor theme (btop itself, and htop linked to it, live in the VM's ~/.local)
-# No binaries and no credentials: agy is installed and signed in on the remote machine itself.
+#   ~/.zshrc                     the shell, without its laptop-only second half, and its history-search plugin
+#   ~/.config/red/profile        hands a terminal from bash to zsh where zsh is installed (~/dotfiles/red/profile)
+#   ~/.config/herdr/config.toml  Herdr with awesome's keys and a key hint (~/dotfiles/red/herdr.toml)
+#   ~/.config/git/ignore         the global gitignore
+# No binaries and no credentials: agy and zsh are installed on the remote machine itself, and agy is signed in there.
 set -euo pipefail
-[ -s ~/.codex/AGENTS.md ]
+# ssh runs this unseen, so each run leaves a line in ~/.cache/red-sync.log, after any error it hit.
+exec >>~/.cache/red-sync.log 2>&1
 stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
-mkdir -p "$stage/.claude/skills" "$stage/.local/bin" "$stage/.config"
+trap 'status=$?; rm -rf "$stage"; echo "$(date "+%F %T") ${1:-no host}: exit $status"' EXIT
+[ -s ~/.codex/AGENTS.md ]
+grep -q '^# ---- Laptop only' ~/.zshrc
+plugin=.zsh_repos/zsh-history-substring-search
+mkdir -p "$stage/.claude/skills" "$stage/.local/bin" "$stage/.config/red" "$stage/.config/herdr" "$stage/.config/git" "$stage/$plugin"
 sed -e '1i <!-- Copied from the laptop at each connection: edit it there. -->' -e '/^## Local Google Cloud/,$d' \
   ~/.codex/AGENTS.md >"$stage/.claude/CLAUDE.md"
 cp -rL ~/.claude/skills/agy-task ~/.claude/skills/agy-live "$stage/.claude/skills/"
 cp -L ~/.claude/keybindings.json "$stage/.claude/"
 cp -L ~/.local/bin/gemini-task "$stage/.local/bin/"
 cp -rL ~/.config/btop "$stage/.config/"
-tar -czf - -C "$stage" .claude .local .config |
-  ssh -o PermitLocalCommand=no -o ClearAllForwardings=yes -o ControlMaster=no -o BatchMode=yes "$1" 'tar -xzf - --no-overwrite-dir -C ~'
+sed -e '1i # Copied from the laptop at each connection: edit it there.' -e '/^# ---- Laptop only/,$d' ~/.zshrc >"$stage/.zshrc"
+cp -L ~/$plugin/zsh-history-substring-search.zsh "$stage/$plugin/"
+cp -L ~/dotfiles/red/profile "$stage/.config/red/"
+cp -L ~/dotfiles/red/herdr.toml "$stage/.config/herdr/config.toml"
+cp -L ~/.config/git/ignore "$stage/.config/git/"
+# After unpacking: ~/.profile reads the hand-over to zsh (line added once), and a running Herdr rereads its config.
+hook='[ -r ~/.config/red/profile ] && . ~/.config/red/profile  # added by red-sync'
+tar -czf - -C "$stage" .claude .local .config .zshrc .zsh_repos |
+  ssh -o PermitLocalCommand=no -o ClearAllForwardings=yes -o ControlMaster=no -o BatchMode=yes "$1" \
+    "tar -xzf - --no-overwrite-dir -C ~ && { grep -qsF 'added by red-sync' ~/.profile || echo '$hook' >>~/.profile; } && { herdr server reload-config >/dev/null 2>&1 || true; }"
