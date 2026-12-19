@@ -5,3 +5,15 @@
 	defaultBranch = master
 [core]
 	editor = nvim
+[credential "https://github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[includeIf "hasconfig:remote.*.url:https://github.com/Honey-Labs-AI/**"]
+	path = ~/.gitconfig-honeylabs
+[includeIf "hasconfig:remote.*.url:git@github.com:Honey-Labs-AI/**"]
+	path = ~/.gitconfig-honeylabs
+[includeIf "hasconfig:remote.*.url:guyhoneylabs93:Honey-Labs-AI/**"]
+	path = ~/.gitconfig-honeylabs
