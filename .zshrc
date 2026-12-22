@@ -126,11 +126,6 @@ unset history_search_plugin keymap
 
 # ---- Laptop only below. red-sync copies the lines above to the Red VMs as their ~/.zshrc. ----
 
-# iHD Driver
-#export LIBVA_DRIVER_NAME=iHD
-#export LIBVA_DRIVER_NAME=i965
-#export LIBVA_DRIVERS_PATH=/usr/lib/dri
-
 # Fix shell bugs
 export TERMINFO=/usr/share/terminfo 
 
@@ -170,12 +165,7 @@ else
     export PATH="/home/guy/anaconda3/bin:$PATH"
 fi
 
-# For aider
 export PATH="/home/guy/.local/bin:$PATH"
-
-        
-#export PATH="/usr/local/bin:$PATH"
-#alias python=python3
 
 # Lazy load nvm to improve shell startup time
 export NVM_DIR="$HOME/.config/nvm"
@@ -186,36 +176,11 @@ load_nvm() {
     [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 }
 
-# Create wrapper functions that load nvm on first use
-nvm() {
-    unset -f nvm node npm npx
-    load_nvm
-    nvm "$@"
-}
-
-node() {
-    unset -f nvm node npm npx
-    load_nvm
-    node "$@"
-}
-
-npm() {
-    unset -f nvm node npm npx
-    load_nvm
-    npm "$@"
-}
-
-npx() {
-    unset -f nvm node npm npx claude
-    load_nvm
-    npx "$@"
-}
-
-claude() {
-    unset -f nvm node npm npx claude
-    load_nvm
-    claude "$@"
-}
+# The first use of any of these loads nvm, then runs the real command.
+for cmd in nvm node npm npx claude; do
+    eval "$cmd() { unset -f nvm node npm npx claude; load_nvm; $cmd \"\$@\" }"
+done
+unset cmd
 
 # pnpm
 export PNPM_HOME="/home/guy/.local/bin"
@@ -225,11 +190,21 @@ case ":$PATH:" in
 esac
 # pnpm end
 
-# Red VMs: ssh runs red-sync by itself only when it opens a new connection (LocalCommand in ~/.ssh/config).
-# A terminal that joins a connection still open syncs here, so every `ssh red-<tenant>` brings the VM up to date.
+# Red VMs: `ssh red-<tenant>` opens Herdr there, and Herdr outlives the connection. When the connection drops (ssh exits
+# with 255), this connects again until it is back, and Ctrl+C stops it. Leaving Herdr ends ssh as usual.
 ssh() {
-    [[ $1 == red-* && -S ~/.ssh/$1.sock ]] && (red-sync "$1" &)
-    command ssh "$@"
+    [[ $1 == red-* ]] || { command ssh "$@"; return }
+    local st
+    while :; do
+        # ssh runs red-sync only when it opens a new connection (LocalCommand in ~/.ssh/config). Joining one still open syncs here.
+        [[ -S ~/.ssh/$1.sock ]] && (red-sync "$1" &)
+        command ssh "$@"; st=$?
+        (( st == 255 && $# == 1 )) && [[ -t 0 && -t 1 ]] || return $st
+        # Undo what Herdr had switched on: alternate screen, mouse, focus and paste reports, kitty keys, hidden cursor, colours.
+        printf '\e[?1049l\e[?1000;1002;1003;1004;1006;2004l\e[=0u\e[?25h\e[0m\r'
+        print "$(date +%T) $1: not connected, trying again in 5 s (Ctrl+C stops)"
+        sleep 5 || return
+    done
 }
 
 # --- blip: audible notification for long-running commands -------------------
