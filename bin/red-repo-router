@@ -14,8 +14,9 @@ whatever still arrives at localhost:27459:
                  tenant fails; open that tenant from the start page instead.
 - /links.js      The start page's links, one per tenant.
 
-The tenants are in ~/.config/red-repo.ports, one `<tenant>=<port>` line each. That file stays on
-this machine, outside dotfiles: it names clients, and nothing in dotfiles may.
+The tenants are in ~/.config/red-repo.ports, a `<tenant>=<port>` line each, and a
+`<tenant>_artifacts=<port>` line that only red-repo@ uses. That file stays on this machine, outside
+dotfiles: it names clients, and nothing in dotfiles may.
 
 `red-repo-router test` checks the routing.
 """
@@ -29,7 +30,7 @@ from urllib.parse import quote
 PORTS = dict(
     line.split("=")
     for line in (Path.home() / ".config/red-repo.ports").read_text().splitlines()
-    if line and not line.startswith("#")
+    if line and not line.startswith("#") and "_artifacts=" not in line
 )
 
 
