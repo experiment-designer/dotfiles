@@ -1,13 +1,15 @@
 [Unit]
-Description=Red client repo of %i, on its port from ~/.config/red-repo.ports
+Description=Red client repo and Artifacts of %i, on its port from ~/.config/red-repo.ports
 Wants=ssh-agent.socket
 After=ssh-agent.socket
 
 [Service]
 Environment=SSH_AUTH_SOCK=%t/ssh-agent.socket
 EnvironmentFile=%E/red-repo.ports
-# Only the forward: no socket shared with interactive SSH sessions, and no red-sync.
-ExecStart=/usr/bin/ssh -NT -S none -o ControlMaster=no -o PermitLocalCommand=no -o BatchMode=yes -o ConnectTimeout=20 -o ExitOnForwardFailure=yes -L localhost:${%i}:127.0.0.1:27459 red-%i
+# Only the forwards: no socket shared with interactive SSH sessions, and no red-sync.
+# The repo is http://<tenant>.localhost:<port>/<tenant>/client. Artifacts is http://127.0.0.2:<port>/, the same port on
+# another loopback address, so its pages never get the repo's sign-in cookie.
+ExecStart=/usr/bin/ssh -NT -S none -o ControlMaster=no -o PermitLocalCommand=no -o BatchMode=yes -o ConnectTimeout=20 -o ExitOnForwardFailure=yes -L localhost:${%i}:127.0.0.1:27459 -L 127.0.0.2:${%i}:127.0.0.1:27460 red-%i
 Restart=always
 RestartSec=10s
 

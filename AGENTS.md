@@ -22,7 +22,7 @@ before deciding where a change goes.
 | an app in `CONFIG_DIRS` (awesome, nvim, alacritty, wezterm, powerline) | `~/dotfiles/.config/<app>/…` | app reload (awesome: `Mod4+Ctrl+r`) |
 | Firefox Developer Edition         | `~/dotfiles/.config/firefox/…`           | Firefox restart |
 | user scripts                      | `~/dotfiles/BMT.sh`, `bin/…`             | immediately |
-| Red VM connections                | terminals: `ssh` in `.zshrc` (reconnects after a drop), `bin/red-sync` and `red/` (what the VM gets from here), `.config/awesome/red.lua` (red dot, keys). Client repo in Firefox: `red-repo@.service`, `red-repo-router`. Hosts: `~/.ssh/config`, not in this repo because it names clients | next shell / next connection / awesome reload |
+| Red VM connections                | terminals: `ssh` in `.zshrc` (reconnects after a drop), `bin/red-sync` and `red/` (what the VM gets from here), `.config/awesome/red.lua` (red dot, keys). Client repo and Artifacts in Firefox: `red-repo@.service`, `red-repo-router`. Hosts: `~/.ssh/config`, not in this repo because it names clients | next shell / next connection / awesome reload |
 | agent skills, Claude Code mods and keys (the agy recipe: `agy-task` skill, `bin/gemini-task`, `agy-live` mod) | `~/dotfiles/.agents/skills/…`, `.claude/skills/…`, `.claude/keybindings.json` | skills and keys immediately; a mod on save |
 | X11 / udev system config          | repo file, then rerun `./dotfiles-install.sh` (copies to `/etc`, needs sudo) | after install + device replug/X restart |
 | PAM service config                | `~/dotfiles/pam.d/…`, then rerun `./dotfiles-install.sh` (copies to `/etc`, needs sudo) | after install |
