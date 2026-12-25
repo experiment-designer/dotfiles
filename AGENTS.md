@@ -22,7 +22,7 @@ before deciding where a change goes.
 | an app in `CONFIG_DIRS` (awesome, nvim, alacritty, wezterm, powerline) | `~/dotfiles/.config/<app>/…` | app reload (awesome: `Mod4+Ctrl+r`) |
 | Firefox Developer Edition         | `~/dotfiles/.config/firefox/…`           | Firefox restart |
 | user scripts                      | `~/dotfiles/BMT.sh`, `bin/…`             | immediately |
-| Red VM connections                | terminals: `ssh` in `.zshrc` (reconnects after a drop), `bin/red-sync` and `red/` (what the VM gets from here), `.config/awesome/red.lua` (red dot, keys). Client repo and Artifacts in Firefox: `red-repo@.service`, `red-repo-router`. Hosts: `~/.ssh/config`, not in this repo because it names clients | next shell / next connection / awesome reload |
+| Red VM connections                | see [Red VMs](#red-vms) | next shell / next connection / awesome reload |
 | agent skills, Claude Code mods and keys (the agy recipe: `agy-task` skill, `bin/gemini-task`, `agy-live` mod) | `~/dotfiles/.agents/skills/…`, `.claude/skills/…`, `.claude/keybindings.json` | skills and keys immediately; a mod on save |
 | X11 / udev system config          | repo file, then rerun `./dotfiles-install.sh` (copies to `/etc`, needs sudo) | after install + device replug/X restart |
 | PAM service config                | `~/dotfiles/pam.d/…`, then rerun `./dotfiles-install.sh` (copies to `/etc`, needs sudo) | after install |
@@ -68,6 +68,26 @@ Commit only the files related to the change; leave unrelated dirty files alone.
 - `./dotfiles-setup.sh --check` — audit: reports managed paths that are
   missing/unlinked/diverged, and lists unmanaged `~/.config` dirs and
   `~/.local/bin` scripts as candidates. Run this when unsure of the state.
+
+## Red VMs
+
+One client's VM is one SSH host, `red-<tenant>`. This repo names no client: the hosts are in
+`~/.ssh/config` and the ports in `~/.config/red-repo.ports`, both only on this machine.
+
+| Part | Where |
+|---|---|
+| Terminal: `ssh red-<tenant>` opens Herdr there and reconnects after a drop | `ssh` in `.zshrc` |
+| What the VM gets from here at each connection, logged in `~/.cache/red-sync.log` | `bin/red-sync`, `red/` |
+| The tenant's initial in red on the tag, and the keys Herdr gets | `.config/awesome/red.lua` |
+| Client repo and Artifacts in Firefox | `red-repo@.service`, `bin/red-repo-router` |
+
+To add a tenant:
+
+1. Add its `Host` to `~/.ssh/config`, and its name to the shared `Host` line there.
+2. Add `<tenant>=` and `<tenant>_artifacts=` with free ports to `~/.config/red-repo.ports`, then
+   `systemctl --user restart red-repo-router`.
+3. The person, not an agent, connects: an org hook keeps agents off Red VMs. Run
+   `ssh red-<tenant>`, then `systemctl --user enable --now red-repo@<tenant>`.
 
 ## Low-battery protection
 

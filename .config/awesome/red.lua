@@ -1,5 +1,7 @@
 -- Red VM sessions: terminals that hold a live `ssh red-<tenant>`.
---   host(c)          the host a window is connected to, or nil. rc.lua shows a red dot on that window's tag.
+--   host(c)          the host a window is connected to, or nil.
+--   initials(clients)  the tenants' initials, one letter per Red VM these windows are connected to, "" for none.
+--                    rc.lua writes them in red on the tag.
 --   pass_keys(keys)  while such a window has focus, awesome lets go of Mod+Return, j, k, h and l. The terminal
 --                    gets them, and Herdr on the VM does what awesome would: a new pane, the next and the
 --                    previous pane, narrower and wider (~/dotfiles/red/herdr.toml). `keys` is every global key.
@@ -25,6 +27,20 @@ done 2>/dev/null | sort]]
 
 function M.host(c)
     return hosts[c.window]
+end
+
+-- ponytail: one letter, so tenants that share an initial look the same (the tag's tooltip has the whole name).
+function M.initials(clients)
+    local letters, added = {}, {}
+    for _, c in ipairs(clients) do
+        local initial = (M.host(c) or ""):match("^red%-(%l)")
+        if initial and not added[initial] then
+            added[initial] = true
+            table.insert(letters, initial)
+        end
+    end
+    table.sort(letters)
+    return table.concat(letters)
 end
 
 local function mod_alone(key)  -- Mod and nothing else, apart from the lock keys awful.key adds

@@ -896,7 +896,8 @@ local tasklist_buttons = gears.table.join(
                                               awful.client.focus.byidx(-1)
                                           end))
 
--- Red VM sessions (red.lua): a tag holding a terminal with a live `ssh red-<tenant>` shows a red dot.
+-- Red VM sessions (red.lua): a tag holding a terminal with a live `ssh red-<tenant>` shows the tenant's initial
+-- in red, and widens to fit one per VM.
 local red_vm = require("red")
 awesome.connect_signal("red::sessions", function()
     for s in screen do
@@ -956,16 +957,19 @@ local function update_tag_widget(self, t, index)
         gears.string.xml_escape(t.name or tostring(index))
     ))
 
-    local has_firefox, has_red = false, false
+    local has_firefox = false
     for _, c in ipairs(clients) do
         local identity = ((c.class or "") .. " " .. (c.instance or "")):lower()
         has_firefox = has_firefox or identity:find("firefox", 1, true) ~= nil
-        has_red = has_red or red_vm.host(c) ~= nil
     end
 
-    local red_marker = self:get_children_by_id("red_role")[1]
-    if red_marker then
-        red_marker.visible = has_red
+    local red_initials = self:get_children_by_id("red_role")[1]
+    if red_initials then
+        local initials = red_vm.initials(clients)
+        red_initials:set_markup(colored(palette.red, initials))
+        local room = 9 * math.max(#initials - 1, 0)  -- one letter fits beside the number
+        self:get_children_by_id("number_margin")[1].left = 9 + room
+        self:get_children_by_id("tag_stack")[1].forced_width = 40 + room
     end
 
     local firefox_marker = self:get_children_by_id("firefox_role")[1]
@@ -999,6 +1003,7 @@ local tag_widget_template = {
                 color = palette.bar,
                 widget = wibox.container.margin,
             },
+            id = "number_margin",
             left = 9,
             right = 9,
             top = 2,
@@ -1008,8 +1013,7 @@ local tag_widget_template = {
             {
                 {
                     id = "red_role",
-                    markup = "<span foreground='" .. palette.red .. "'>●</span>",
-                    visible = false,
+                    font = "InputMono Nerd Font Bold 11",
                     widget = wibox.widget.textbox,
                 },
                 halign = "left",
@@ -1038,7 +1042,8 @@ local tag_widget_template = {
             bottom = 2,
             widget = wibox.container.margin,
         },
-        -- Center every number independently of its optional icon.
+        -- Center every number independently of its optional icon. Several red initials widen the tag to its left.
+        id = "tag_stack",
         forced_width = 40,
         layout = wibox.layout.stack,
     },
